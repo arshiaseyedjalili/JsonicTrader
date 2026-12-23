@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Jsonic Trader</string>
+    <string name="nav_scanner">SCANNER</string>
+    <string name="nav_positions">POSITIONS</string>
+    <string name="nav_active_lab">ACTIVE LAB</string>
+    <string name="nav_settings">CONFIG</string>
+    <string name="cd_cyber_bot">Jsonic Neural Bot avatar</string>
+    <string name="cd_rescan">Rescan all 4H pairs</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_toggle_active">Toggle active coin monitoring</string>
+    <string name="cd_confirm_trade">Confirm trade position</string>
+    <string name="cd_close_trade">Close active position</string>
+    <string name="action_rescan">RESCAN</string>
+    <string name="action_confirm_position">CONFIRM POSITION</string>
+    <string name="action_close_market">CLOSE AT MARKET</string>
+    <string name="empty_positions">No active positions yet. Inspect any 4H wave setup and tap CONFIRM POSITION to start live pip tracking.</string>
+    <string name="empty_history">No closed trades recorded yet. Settled wins and losses for your account will appear here automatically.</string>
+    <string name="empty_active_coins">No coins activated yet. Star or activate any pair to track focused 4H signals and performance here.</string>
+</resources>
