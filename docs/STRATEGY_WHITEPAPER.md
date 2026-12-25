@@ -38,7 +38,7 @@ Given ascending normalized OHLCV candles $\{C_0, C_1, \dots, C_{N-1}\}$ from Bin
 In `PROMINENCE SWING` mode (`PivotMode.SWING_BARS`), candidate alternating swing highs and lows are extracted with configurable left/right lookback $(L=5, R=5)$ and passed through `filterPivotsByAtrProminence(...)`:
 
 $$
-\left|P_i - P_{i-1}\right| \;\ge\; \max\!\Big(1.05 \cdot \text{ATR}_{14}(t_i),\; 0.008 \cdot P_{i-1}\Big)
+\left|P_i - P_{i-1}\right| \;\ge\; \max\Big(1.05 \cdot \text{ATR}_{14}(t_i),\; 0.008 \cdot P_{i-1}\Big)
 $$
 
 Any counter-swing smaller than $1.05 \times \text{ATR}_{14}$ (or `0.8%` of price) is collapsed into its parent leg while strictly preserving High/Low alternation. Alternatively, traders may enable `ATR_ZIGZAG` mode ($\text{reversal} = k_{\text{zz}} \cdot \text{ATR}_{14}$, default $k_{\text{zz}} = 2.0$).
@@ -97,7 +97,7 @@ P_{\text{lin}}(r) \;=\; P_{\text{lo}} + r \cdot (P_{\text{hi}} - P_{\text{lo}})
 $$
 
 $$
-P_{\text{log}}(r) \;=\; P_{\text{lo}} \cdot \left(\frac{P_{\text{hi}}}{P_{\text{lo}}}\right)^r \;=\; \exp\!\Big(\ln P_{\text{lo}} + r \cdot (\ln P_{\text{hi}} - \ln P_{\text{lo}})\Big)
+P_{\text{log}}(r) \;=\; P_{\text{lo}} \cdot \left(\frac{P_{\text{hi}}}{P_{\text{lo}}}\right)^r \;=\; \exp\Big(\ln P_{\text{lo}} + r \cdot (\ln P_{\text{hi}} - \ln P_{\text{lo}})\Big)
 $$
 
 By Jensen's inequality on the strictly convex exponential function, for every $r \in (0, 1)$ and $P_{\text{hi}} > P_{\text{lo}}$:
@@ -119,11 +119,11 @@ At a $2\times$ swing ($P_{\text{hi}}/P_{\text{lo}} = 2$), the $0.618$ Linear lev
 Charting angles drawn visually on screen distort whenever a user zooms or pans. Jsonic Trader computes **zoom-invariant leg momentum physics** for every wave $k \in \{1..5\}$:
 
 $$
-D_k \;=\; \max\!\big(1,\; t_k - t_{k-1}\big), \qquad \Delta P_{\mathrm{pct},k} \;=\; \frac{|P_k - P_{k-1}|}{P_{k-1}} \times 100
+D_k \;=\; \max\big(1,\; t_k - t_{k-1}\big), \qquad \Delta P_{\mathrm{pct},k} \;=\; \frac{|P_k - P_{k-1}|}{P_{k-1}} \times 100
 $$
 
 $$
-S_k \;=\; \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k \;=\; D_k \cdot S_k
+S_k \;=\; \frac{180}{\pi} \cdot \arctan\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k \;=\; D_k \cdot S_k
 $$
 
 ### 4.1 Mathematical Proof of $k_{4H} = 2.20$ Calibration

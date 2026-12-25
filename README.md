@@ -110,7 +110,7 @@ Every rule inside `EfpQuantEngine.kt` traces directly back to canonical market-s
 Visual trendline angles change whenever a chart is zoomed. Jsonic Trader computes zoom-invariant leg force over bar duration $D_k = t_k - t_{k-1}$ and percentage displacement $\Delta P_{\mathrm{pct},k}$:
 
 $$
-S_k = \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k = D_k \cdot S_k, \qquad \frac{\mathrm{d}S}{\mathrm{d}v} = \frac{180}{\pi} \cdot \frac{k}{k^2 + v^2}
+S_k = \frac{180}{\pi} \cdot \arctan\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k = D_k \cdot S_k, \qquad \frac{\mathrm{d}S}{\mathrm{d}v} = \frac{180}{\pi} \cdot \frac{k}{k^2 + v^2}
 $$
 
 Using a naive lower-timeframe scale ($k = 0.55$) saturates $S$ at **$82.5^\circ$** on typical 4H impulse moves ($v \approx 4.17\text{ pct/bar}$), collapsing resolution. Calibrating **$k_{4H} = 2.20$** preserves **$62.2^\circ$** inside the optimal sensitivity band, delivering **2.7× to 3.5× greater angular discrimination** to catch Wave 5 exhaustion cleanly.
