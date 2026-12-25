@@ -20,6 +20,18 @@
 
 ---
 
+<div align="center">
+
+![Live Chart Intelligence Only — Analytical Engine Notice](docs/assets/banner-disclaimer-yellow.png)
+
+</div>
+
+> [!WARNING]
+> **Live Analytical & Smart-Charting Engine Only — Not Financial Advice:**  
+> **Jsonic Trader** strictly runs this multi-stage quantitative analytical chain **live across 4H charts** and surfaces the structurally cleanest candidates for research and smart chart intelligence. It is **not** a trade recommendation service, signal provider, or automated execution bot. Before entering any real-money trade, **you must independently double-check the live chart, market liquidity, macro news, and your own risk management.**
+
+---
+
 ## Live Demo & Intro Video
 
 <div align="center">
@@ -46,11 +58,11 @@ All screenshots below were captured live directly from the signed release build 
 
 | 01. Email + Biometric Login | 02. 4H Live Market Scanner | 03. Wave Constellation Chart | 04. Elliott Audit & Leg Power |
 | :---: | :---: | :---: | :---: |
-| ![Login Screen](docs/screenshots/01-login-screen.png) | ![4H Scanner](docs/screenshots/02-scanner-4h.png) | ![Wave Chart](docs/screenshots/03-wave-chart-inspector.png) | ![Elliott Audit](docs/screenshots/04-inspector-audit-bento.png) |
+| <img src="docs/screenshots/01-login-screen.png" width="195" alt="Login Screen" /> | <img src="docs/screenshots/02-scanner-4h.png" width="195" alt="4H Scanner" /> | <img src="docs/screenshots/03-wave-chart-inspector.png" width="195" alt="Wave Chart" /> | <img src="docs/screenshots/04-inspector-audit-bento.png" width="195" alt="Elliott Audit" /> |
 
 | 05. Performance Hub & Live Pips | 06. Active Lab (4H Priority Roster) | 07. Profile, Biometrics & 4H Config |
 | :---: | :---: | :---: |
-| ![Positions Hub](docs/screenshots/05-positions-hub.png) | ![Active Lab](docs/screenshots/06-active-lab.png) | ![Config & Biometrics](docs/screenshots/07-config-biometrics.png) |
+| <img src="docs/screenshots/05-positions-hub.png" width="195" alt="Positions Hub" /> | <img src="docs/screenshots/06-active-lab.png" width="195" alt="Active Lab" /> | <img src="docs/screenshots/07-config-biometrics.png" width="195" alt="Config & Biometrics" /> |
 
 ---
 
@@ -64,10 +76,26 @@ Most retail crypto scanners suffer from **noise-induced wave mislabeling**, **si
 | **Canonical Elliott Wave Solver** | ATR-prominence filtering ($\ge 1.05 \times \text{ATR}_{14}$) + 36-hypothesis degree-merged 6-pivot search enforcing **Law 1 (`W2` respects `P0`)**, **Law 2a (`W3` never shortest)**, **Law 2b (`W3` strictly breaks `P1`)**, and **Law 3 (Clean Non-Overlap Impulse vs Converging Ending Diagonal)**. |
 | **Corrective Chop Rejection** | Mathematically identifies and blocks **Contracting Triangles (`A-B-C-D-E`)**, **Flats (`3-3-5`)**, and **ABC Zigzags (`5-3-5`)** from generating false impulse trade alerts. |
 | **Dual-Scale Fib PRZ Cluster** | Combines **Linear** and **Logarithmic** Fibonacci grids (`0.236–0.886`) with `W5 = 0.618 × (P0→P3)` and `W5 = W1` equality into a tight Potential Reversal Zone centered around `P5`. |
-| **Zoom-Independent Leg Power** | Calibrated 4H physics $X = D \times S$ where $S = \arctan(\Delta P_{\%} / (D \cdot 2.20))$ avoids $>75^\circ$ saturation and exposes true Wave 3 vs Wave 5 exhaustion. |
+| **Zoom-Independent Leg Power** | Calibrated 4H physics $X = D \times S$ where $S = \arctan(\Delta P_{\mathrm{pct}} / (D \cdot 2.20))$ avoids $>75^\circ$ saturation and exposes true Wave 3 vs Wave 5 exhaustion. |
 | **Mid-Wave Self-Verification** | Recognizes when a coin is currently **mid-wave** (`APPROACHING_PRZ`, `AT_REVERSAL_PIVOT`, `MID_WAVE_TRIGGERED`, `EXTENDED >62%`, `INVALIDATED`), audits triggered predictions against real candles, and sorts **highest verified confidence pairs to the top**. |
 | **Email Profiles + Fingerprint Auth** | Multi-user Room SQLite v5 vault (`jsonic_trader_local.db`) with 128-bit salted SHA-256 passcodes and native AndroidX `BiometricPrompt` 1-tap fingerprint unlock. |
 | **Zero-API-Key Multi-Exchange Feed** | Public OHLCV failover pipeline: **Binance Vision → OKX v5 → Bybit v5 → Offline Simulator** via `ExchangeNormalizer`. |
+
+---
+
+## Strategy Knowledge Graph — Sources, Deductions & Importance
+
+Every rule inside `EfpQuantEngine.kt` traces directly back to canonical market-structure literature, mathematical sensitivity proofs, and empirical 4H Binance validation. The thematic graph below shows **where each deduction comes from** and **its exact importance tier and weight** inside the engine:
+
+![Strategy Knowledge Graph — Sources, Deductions & Importance](docs/assets/strategy-knowledge-graph.png)
+
+| Pillar | Primary Sources | Core Engine Deduction | Importance Tier & Weight |
+| :--- | :--- | :--- | :--- |
+| **A. Elliott Wave Canon** | [Investopedia: Elliott Wave Theory](https://www.investopedia.com/terms/e/elliottwavetheory.asp) · Frost & Prechter · *Scribd 10.1: Corrective Rules & Characteristics* | 36-hypothesis 6-pivot solver + ATR prominence (`>= 1.05 × ATR`) enforcing Laws 1, 2a/2b, 3, Ending Diagonals, and rejecting Contracting Triangles / Flats / ABC Zigzags. | **Tier 1 — Hard Gate + 25% EFP** *(blocks 100% of illegal corrective chop)* |
+| **B. Dual-Scale Fib & Log Math** | *Scribd: Elliott Wave & Fibo All-in-One* · Jensen's Inequality on geometric scaling | Projects Linear & Logarithmic `0.236–0.886` + `W5 = 0.618 × (P0→P3)` + `W5 = W1` into a tight PRZ cluster (`±2.5%`) around `P5`. | **Tier 1 — High Impact (25% EFP + PRZ/TP2)** |
+| **C. Wave Force Physics** | Trigonometric velocity sensitivity ($\mathrm{d}S/\mathrm{d}v$) · 4H crypto velocity distribution | Zoom-invariant Leg Power $X = D \times S$ calibrated at $k_{4H} = 2.20$ to prevent $>75^\circ$ saturation and expose W3 vs W5 exhaustion. | **Tier 1 — Highest Score Weight (30% EFP)** |
+| **D. Momentum & HTF Structure** | J. Welles Wilder (`RSI-14`, `ATR-14`) · Internal `W4→W5` trendline · 1D `EMA20/EMA50` | W3→W5 RSI divergence, internal breakout confirmation, structural `SL1` beyond `P5` (`>= 1.65 × ATR`), 1D alignment tag, and TP1 Auto-Breakeven Shield. | **Tier 2 — Confirmation & Risk Guard (20% EFP)** |
+| **E. Empirical Self-Auditing** | 2,600 live 4H Binance candles · Chronological 15m replay · Mid-wave entry dynamics | 5-phase Mid-Wave Position Tracker + `PredictionAuditTracker` feeding `MULTI_KEY_COMPARATOR` confidence ranking. | **Tier 1 — Primary Ranking Authority (`#01..#20`)** |
 
 ---
 
@@ -79,13 +107,13 @@ Most retail crypto scanners suffer from **noise-induced wave mislabeling**, **si
 
 ### Proof 01 — Preventing 4H Angular Saturation in Leg Power ($X = D \times S$)
 
-Visual trendline angles change whenever a chart is zoomed. Jsonic Trader computes zoom-invariant leg force over bar duration $D_k = t_k - t_{k-1}$ and percentage displacement $\Delta P_{\%,k}$:
+Visual trendline angles change whenever a chart is zoomed. Jsonic Trader computes zoom-invariant leg force over bar duration $D_k = t_k - t_{k-1}$ and percentage displacement $\Delta P_{\mathrm{pct},k}$:
 
 $$
-S_k = \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\%,k}}{D_k \cdot k_{4H}}\right), \qquad X_k = D_k \cdot S_k, \qquad \frac{\mathrm{d}S}{\mathrm{d}v} = \frac{180}{\pi} \cdot \frac{k}{k^2 + v^2}
+S_k = \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k = D_k \cdot S_k, \qquad \frac{\mathrm{d}S}{\mathrm{d}v} = \frac{180}{\pi} \cdot \frac{k}{k^2 + v^2}
 $$
 
-Using a naive lower-timeframe scale ($k = 0.55$) saturates $S$ at **$82.5^\circ$** on typical 4H impulse moves ($v \approx 4.17\%/\text{bar}$), collapsing resolution. Calibrating **$k_{4H} = 2.20$** preserves **$62.2^\circ$** inside the optimal sensitivity band, delivering **2.7× to 3.5× greater angular discrimination** to catch Wave 5 exhaustion cleanly.
+Using a naive lower-timeframe scale ($k = 0.55$) saturates $S$ at **$82.5^\circ$** on typical 4H impulse moves ($v \approx 4.17\text{ pct/bar}$), collapsing resolution. Calibrating **$k_{4H} = 2.20$** preserves **$62.2^\circ$** inside the optimal sensitivity band, delivering **2.7× to 3.5× greater angular discrimination** to catch Wave 5 exhaustion cleanly.
 
 ![Proof 01 — 4H Leg Power Slope Calibration](docs/assets/proof-slope-saturation.png)
 

@@ -21,6 +21,15 @@ Retail technical scanners suffer from four systemic structural failure modes in 
 
 ---
 
+## 0. Source Provenance Knowledge Graph & Importance Matrix
+
+![Strategy Knowledge Graph — Sources, Deductions & Importance](assets/strategy-knowledge-graph.png)
+
+> [!WARNING]
+> **Analytical Research Engine Notice:** Jsonic Trader executes this analytical chain live across 4H charts strictly for smart chart visualization and structural ranking — not as financial advice or trade signals. Users must independently double-check all setups and risk parameters before real trading.
+
+---
+
 ## 1. Stage 1 — ATR-Prominence Pivot Filtering & Low-Lag Forming Wave 5
 
 ### 1.1 Alternating Swing Extraction & Noise Suppression
@@ -32,7 +41,7 @@ $$
 \left|P_i - P_{i-1}\right| \;\ge\; \max\!\Big(1.05 \cdot \text{ATR}_{14}(t_i),\; 0.008 \cdot P_{i-1}\Big)
 $$
 
-Any counter-swing smaller than $1.05 \times \text{ATR}_{14}$ (or $0.8\%$ of price) is collapsed into its parent leg while strictly preserving High/Low alternation. Alternatively, traders may enable `ATR_ZIGZAG` mode ($\text{reversal} = k_{\text{zz}} \cdot \text{ATR}_{14}$, default $k_{\text{zz}} = 2.0$).
+Any counter-swing smaller than $1.05 \times \text{ATR}_{14}$ (or `0.8%` of price) is collapsed into its parent leg while strictly preserving High/Low alternation. Alternatively, traders may enable `ATR_ZIGZAG` mode ($\text{reversal} = k_{\text{zz}} \cdot \text{ATR}_{14}$, default $k_{\text{zz}} = 2.0$).
 
 ### 1.2 Low-Lag Forming Wave 5 & Mid-Wave Approaching Detection
 Waiting for $R = 5$ full 4H candles ($20\text{ hours}$) after a Wave 5 terminal pivot causes severe entry lag. `attachFormingOrMidWaveW5(...)` therefore inspects the trailing window after the last confirmed `P4`:
@@ -63,7 +72,7 @@ Canonical Elliott theory (Frost & Prechter; Investopedia; Scribd *10.1 Correctiv
 
 - **Contracting Triangle (`A-B-C-D-E`)**: Detected and rejected whenever consecutive highs strictly descend while lows strictly ascend (or vice versa):
   $$(P_0 > P_2 > P_4) \;\land\; (P_1 < P_3 < P_5)$$
-- **Corrective Flat (`3-3-5`)**: Rejected when Wave B/2 retraces $\ge 88\%$ of Wave A/1 (`r21 >= 0.88`), `r31 <= 1.25`, and `P4` violates `P2`.
+- **Corrective Flat (`3-3-5`)**: Rejected when Wave B/2 retraces `>= 88%` of Wave A/1 (`r21 >= 0.88`), `r31 <= 1.25`, and `P4` violates `P2`.
 - **Strict Motive Gate**: `validElliott` evaluates `true` **if and only if** `structureType` is `CLEAN_IMPULSE`, `ENDING_DIAGONAL`, or `TRUNCATED_FIFTH`. All `ABC ZIGZAG`, `FLAT`, `CONTRACTING_TRIANGLE`, and `DEVELOPING` counts are blocked from attaining `CLASS A` or `CLASS B` trade status.
 
 ![Canonical Elliott Structure Discrimination Matrix](assets/proof-elliott-geometry.png)
@@ -75,13 +84,13 @@ Valid 5-wave motive structures earn additional structural points (up to `25/25` 
    - *Duration Alternation*: $D_4 \ge 1.35\,D_2 \lor D_2 \ge 1.35\,D_4$
 2. **Wave 3 Extension**: $W_3 / W_1 \ge 1.272$ (ideal institutional impulse band $1.618\text{--}2.618$).
 3. **Wave 5 Canonical Harmony**: $W_5 / |P_3 - P_0| \approx 0.618$ or $0.382$, or $W_5 / W_1 \approx 1.00$ or $0.618$.
-4. **Elliott Base Channeling**: Projection of the $P_1 \to P_3$ slope to bar index $t_5$ lies within $\max(1.6 \cdot \text{ATR}_{14},\; 2.8\% \cdot P_5)$ of $P_5$.
+4. **Elliott Base Channeling**: Projection of the $P_1 \to P_3$ slope to bar index $t_5$ lies within $\max(1.6 \cdot \text{ATR}_{14},\; 0.028 \cdot P_5)$ of $P_5$.
 
 ---
 
 ## 3. Stage 3 — Dual-Scale Fibonacci PRZ Cluster (Linear vs Logarithmic)
 
-Cryptocurrency assets routinely traverse $50\%\text{--}300\%$ macro swings where arithmetic (Linear) and geometric (Logarithmic) Fibonacci grids diverge substantially:
+Cryptocurrency assets routinely traverse `50%–300%` macro swings where arithmetic (Linear) and geometric (Logarithmic) Fibonacci grids diverge substantially:
 
 $$
 P_{\text{lin}}(r) \;=\; P_{\text{lo}} + r \cdot (P_{\text{hi}} - P_{\text{lo}})
@@ -110,22 +119,22 @@ At a $2\times$ swing ($P_{\text{hi}}/P_{\text{lo}} = 2$), the $0.618$ Linear lev
 Charting angles drawn visually on screen distort whenever a user zooms or pans. Jsonic Trader computes **zoom-invariant leg momentum physics** for every wave $k \in \{1..5\}$:
 
 $$
-D_k \;=\; \max\!\big(1,\; t_k - t_{k-1}\big), \qquad \Delta P_{\%,k} \;=\; \frac{|P_k - P_{k-1}|}{P_{k-1}} \times 100
+D_k \;=\; \max\!\big(1,\; t_k - t_{k-1}\big), \qquad \Delta P_{\mathrm{pct},k} \;=\; \frac{|P_k - P_{k-1}|}{P_{k-1}} \times 100
 $$
 
 $$
-S_k \;=\; \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\%,k}}{D_k \cdot k_{4H}}\right), \qquad X_k \;=\; D_k \cdot S_k
+S_k \;=\; \frac{180}{\pi} \cdot \arctan\!\left(\frac{\Delta P_{\mathrm{pct},k}}{D_k \cdot k_{4H}}\right), \qquad X_k \;=\; D_k \cdot S_k
 $$
 
 ### 4.1 Mathematical Proof of $k_{4H} = 2.20$ Calibration
-Let $v = \Delta P_{\%} / D$ denote the average percentage velocity per 4H candle. The angular discrimination sensitivity with respect to velocity is:
+Let $v = \Delta P_{\mathrm{pct}} / D$ denote the average percentage velocity per 4H candle. The angular discrimination sensitivity with respect to velocity is:
 
 $$
 \frac{\mathrm{d}S}{\mathrm{d}v} \;=\; \frac{180}{\pi} \cdot \frac{k}{k^2 + v^2}
 $$
 
-On 4H cryptocurrency trends, impulse Wave 3 velocities typically range between $v \in [1.5, 5.5]\%\text{/bar}$.
-- With a naive lower-timeframe scale $k = 0.55$ at $v = 4.17\%\text{/bar}$ ($25\%$ move in $6$ bars), $S = 82.5^\circ$ (deep inside the flat tail of $\arctan$ where $\mathrm{d}S/\mathrm{d}v \approx 1.8^\circ/(\%\text{/bar})$).
+On 4H cryptocurrency trends, impulse Wave 3 velocities typically range between $v \in [1.5, 5.5]\text{ pct/bar}$.
+- With a naive lower-timeframe scale $k = 0.55$ at $v = 4.17\text{ pct/bar}$ (a `25%` move in `6` bars), $S = 82.5^\circ$ (deep inside the flat tail of $\arctan$ where $\mathrm{d}S/\mathrm{d}v \approx 1.8^\circ/\text{pct-per-bar}$).
 - With Jsonic Trader's calibrated **$k_{4H} = 2.20$**, $S = 62.2^\circ$ with **2.7× to 3.5× higher angular sensitivity**, enabling crystal-clear separation between Wave 3 climax force and Wave 5 terminal exhaustion.
 
 ![4H Slope Scale Saturation Proof](assets/proof-slope-saturation.png)
