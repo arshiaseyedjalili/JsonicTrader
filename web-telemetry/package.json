@@ -1,0 +1,13 @@
+{
+  "name": "jsonic-web-telemetry",
+  "version": "3.10.0",
+  "private": true,
+  "description": "Nothing OS Point-and-Line TypeScript 4H Telemetry & Exported JSON Inspector for Jsonic Trader",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

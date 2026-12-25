@@ -397,6 +397,42 @@ class EfpQuantEngineTest {
         assertTrue(csv.lines().size >= 2)
     }
 
+    @Test
+    fun closedBarStructuralLockPreventsMidCandlePivotRepainting() {
+        val base = buildInterpolatedCandles(
+            listOf(0 to 270.0, 10 to 300.0, 22 to 260.0, 30 to 286.0, 50 to 214.0, 66 to 238.0, 84 to 185.0, 88 to 199.0)
+        )
+        val openStart = base.last().closeTimeMs + 1L
+        val openClose = openStart + Timeframe.H4.intervalMs - 1L
+        val liveTickA = Candle(openStart, openClose, 199.0, 202.0, 196.0, 200.0, 9000.0)
+        val liveTickB = Candle(openStart, openClose, 199.0, 207.0, 192.0, 204.5, 11000.0)
+        val nowMidBar = openStart + 3_600_000L // 1 hour into an unclosed 4H bar
+
+        val bch = Top20Pairs.bySymbol("BCH/USDT")
+        val a1 = EfpQuantEngine.analyze(bch, Timeframe.H4, base + liveTickA, 1.2, 4e8, nowMs = nowMidBar)
+        val a2 = EfpQuantEngine.analyze(bch, Timeframe.H4, base + liveTickB, 2.4, 4e8, nowMs = nowMidBar)
+
+        assertEquals("Closed-bar structural pivots must NOT repaint mid-candle", a1.wavePivots, a2.wavePivots)
+        assertEquals("Structure classification must remain stable mid-candle", a1.elliottAudit.structureType, a2.elliottAudit.structureType)
+    }
+
+    @Test
+    fun adaptivePipSizingPreventsOversizedStopLossOnRepricedAltcoins() {
+        val op = Top20Pairs.bySymbol("OP/USDT")
+        // OP dropped to ~$0.0647 while legacy pipSize was 0.005 (7.7% of price!)
+        val effPip = op.effectivePipSize(0.0647)
+        assertTrue("Effective pip must adapt down to <= 0.0005, got $effPip", effPip <= 0.0005)
+
+        val waypoints = listOf(
+            0 to 0.095, 10 to 0.105, 22 to 0.088, 30 to 0.098, 50 to 0.072, 66 to 0.081, 84 to 0.062, 88 to 0.065
+        )
+        val candles = buildInterpolatedCandles(waypoints)
+        val analysis = EfpQuantEngine.analyze(op, Timeframe.H4, candles, -1.0, 1e8)
+        val tl = analysis.tradeLevels!!
+        assertTrue("SL1 riskPct must stay bounded <= 7.5% (not 31%!), got ${tl.riskPct}%", tl.riskPct <= 7.5)
+        assertTrue("RR1 must be >= 1.35, got ${tl.rr1}", tl.rr1 >= 1.35)
+    }
+
     private fun buildInterpolatedCandles(waypoints: List<Pair<Int, Double>>): List<Candle> {
         val out = mutableListOf<Candle>()
         val baseTs = 1_700_000_000_000L

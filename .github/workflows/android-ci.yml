@@ -1,4 +1,4 @@
-name: Android CI — Jsonic Trader
+name: Polyglot CI — Jsonic Trader (Android + C++17 + Python + TypeScript)
 
 on:
   push:
@@ -7,29 +7,61 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  android-kotlin:
+    name: Android Kotlin Tests & APK
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Run Unit & Elliott Wave Engine Tests
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run 18 Kotlin/Robolectric & 4H Verification Tests
         run: ./gradlew :app:testDebugUnitTest --console=plain
-
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --console=plain
-
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: JsonicTrader-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+  native-cpp17:
+    name: C++17 Native Quant Core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & Test C++17 Kernel
+        working-directory: native-core
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+  python-research:
+    name: Python 3.12 Quant Research Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install & Run pytest
+        working-directory: quant-research
+        run: |
+          pip install -e ".[dev]"
+          pytest -v
+
+  web-telemetry-ts:
+    name: TypeScript Web Telemetry Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Typecheck TypeScript Companion
+        working-directory: web-telemetry
+        run: |
+          npm install
+          npm run typecheck

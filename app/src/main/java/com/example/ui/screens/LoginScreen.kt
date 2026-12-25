@@ -287,7 +287,7 @@ fun LoginScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "BUILD V3.02.56",
+                text = "BUILD V3.10.0",
                 style = MaterialTheme.typography.labelSmall,
                 color = NothingMuted,
                 textAlign = TextAlign.Center

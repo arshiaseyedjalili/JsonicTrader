@@ -90,3 +90,15 @@ interface PredictionAuditDao {
     @Update
     suspend fun updateAudit(entity: PredictionAuditEntity)
 }
+
+@Dao
+interface SignalLockDao {
+    @Query("SELECT * FROM signal_locks WHERE symbol = :symbol LIMIT 1")
+    suspend fun getLock(symbol: String): SignalLockEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLock(entity: SignalLockEntity)
+
+    @Query("DELETE FROM signal_locks WHERE symbol = :symbol")
+    suspend fun deleteLock(symbol: String)
+}

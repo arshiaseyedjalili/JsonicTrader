@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         TradePositionEntity::class,
         CoinActivationEntity::class,
         EfpConfigEntity::class,
-        PredictionAuditEntity::class
+        PredictionAuditEntity::class,
+        SignalLockEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class EfpDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class EfpDatabase : RoomDatabase() {
     abstract fun coinActivationDao(): CoinActivationDao
     abstract fun efpConfigDao(): EfpConfigDao
     abstract fun predictionAuditDao(): PredictionAuditDao
+    abstract fun signalLockDao(): SignalLockDao
 
     companion object {
         @Volatile

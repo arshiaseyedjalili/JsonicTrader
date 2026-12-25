@@ -575,6 +575,9 @@ private fun CoinScannerCard(
                     ) {
                         PixelBadge(text = analysis.reliability.badgeText, color = confCol)
                         PixelBadge(text = analysis.waveContext.phase.shortLabel, color = phaseCol)
+                        if (analysis.isSignalLocked) {
+                            PixelBadge(text = "LOCKED", color = NothingWhite)
+                        }
                     }
                 }
 

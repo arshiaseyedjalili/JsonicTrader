@@ -154,6 +154,9 @@ fun CoinInspectorScreen(
                                 text = analysis.macroDaily.badgeLabel,
                                 color = if (analysis.macroDaily.isAlignedWithSetup) NothingGreen else NothingSilver
                             )
+                            if (analysis.isSignalLocked) {
+                                PixelBadge(text = "LOCKED", color = NothingGreen)
+                            }
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

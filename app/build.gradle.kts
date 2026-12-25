@@ -13,8 +13,8 @@ android {
     applicationId = "com.aistudio.efpquant.xkmvzq"
     minSdk = 24
     targetSdk = 34
-    versionCode = 3
-    versionName = "3.02.56"
+    versionCode = 4
+    versionName = "3.10.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

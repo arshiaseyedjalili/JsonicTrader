@@ -103,6 +103,31 @@ data class PredictionAuditEntity(
         get() = runCatching { PredictionAuditOutcome.valueOf(outcomeName) }.getOrDefault(PredictionAuditOutcome.TRACKING)
 }
 
+/**
+ * Immutable non-repainting structural signal lock per symbol.
+ * Guarantees an active 4H setup's direction, entry, SL1, Hard Inv, and TP1-TP3
+ * do not flicker or mutate across live rescans until invalidated or TP2 is reached.
+ */
+@Entity(tableName = "signal_locks")
+data class SignalLockEntity(
+    @PrimaryKey val symbol: String,
+    val directionName: String,
+    val gradeName: String,
+    val patternName: String,
+    val p5TimestampMs: Long,
+    val entryPrice: Double,
+    val sl1Price: Double,
+    val hardInvalidationPrice: Double,
+    val tp1Price: Double,
+    val tp2Price: Double,
+    val tp3Price: Double,
+    val lockedScore: Double,
+    val lockedAtMs: Long
+) {
+    val direction: TradeDirection
+        get() = runCatching { TradeDirection.valueOf(directionName) }.getOrDefault(TradeDirection.LONG)
+}
+
 @Entity(
     tableName = "coin_activations",
     primaryKeys = ["userEmail", "symbol"]

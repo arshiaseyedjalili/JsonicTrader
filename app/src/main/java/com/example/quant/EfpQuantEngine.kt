@@ -40,9 +40,16 @@ object EfpQuantEngine {
         val sortedCandles = candles.sortedBy { it.openTimeMs }
         val lastCandle = sortedCandles.lastOrNull()
         val lastPrice = lastCandle?.close ?: 0.0
+        val effPip = pair.effectivePipSize(lastPrice)
         val effectiveSlopeScale = config.slopeScaleFor(timeframe)
         val htf = timeframe.higherTimeframe()
         val weights = config.normalizedWeights()
+
+        // Non-Repainting Closed-Bar Structural Lock:
+        // Extract swing pivots strictly on CLOSED 4H candles when the trailing bar is still open,
+        // preventing mid-candle wick flickering from shifting P0..P5 or repainting signals.
+        val hasOpenTrailingBar = sortedCandles.size > 14 && (lastCandle?.closeTimeMs ?: 0L) > nowMs
+        val structuralCandles = if (hasOpenTrailingBar) sortedCandles.dropLast(1) else sortedCandles
 
         val rsiSeries = computeRsi(sortedCandles, config.rsiLen)
         val rsiSignalSeries = computeSma(rsiSeries, config.rsiSigLen)
@@ -50,41 +57,44 @@ object EfpQuantEngine {
 
         val latestRsi = rsiSeries.lastOrNull() ?: 50.0
         val latestRsiSig = rsiSignalSeries.lastOrNull() ?: 50.0
-        val latestAtr = atrSeries.lastOrNull()?.coerceAtLeast(pair.pipSize)
-            ?: (lastPrice * 0.015).coerceAtLeast(pair.pipSize)
+        val latestAtr = atrSeries.lastOrNull()?.coerceAtLeast(effPip)
+            ?: (lastPrice * 0.015).coerceAtLeast(effPip)
+
+        val structuralRsi = if (hasOpenTrailingBar) rsiSeries.dropLast(1) else rsiSeries
+        val structuralAtr = if (hasOpenTrailingBar) atrSeries.dropLast(1) else atrSeries
 
         val pivotExtraction = when (config.pivotMode) {
             PivotMode.SWING_BARS -> {
                 val rawConfirmed = extractAlternatingPivots(
-                    candles = sortedCandles,
-                    rsiSeries = rsiSeries,
+                    candles = structuralCandles,
+                    rsiSeries = structuralRsi,
                     left = config.pivotLeft,
                     right = config.pivotRight,
                     maxSwings = 28
                 )
                 val cleanPivots = filterPivotsByAtrProminence(
                     rawPivots = rawConfirmed,
-                    atrSeries = atrSeries,
+                    atrSeries = structuralAtr,
                     minAtrMultiple = 1.05,
                     maxSwings = 16
                 )
                 attachFormingOrMidWaveW5(
                     confirmedPivots = cleanPivots,
-                    candles = sortedCandles,
-                    rsiSeries = rsiSeries,
+                    candles = structuralCandles,
+                    rsiSeries = structuralRsi,
                     latestAtr = latestAtr,
                     minRightBars = config.formingW5MinRight.coerceIn(2, config.pivotRight)
                 )
             }
             PivotMode.ATR_ZIGZAG -> {
                 val zz = extractAtrZigZagPivots(
-                    candles = sortedCandles,
-                    rsiSeries = rsiSeries,
-                    atrSeries = atrSeries,
+                    candles = structuralCandles,
+                    rsiSeries = structuralRsi,
+                    atrSeries = structuralAtr,
                     atrMultiplier = config.atrZigZagMultiplier.coerceIn(0.8, 6.0),
                     maxSwings = 16
                 )
-                val lastIdxDist = zz.lastOrNull()?.let { sortedCandles.lastIndex - it.barIndex } ?: 99
+                val lastIdxDist = zz.lastOrNull()?.let { structuralCandles.lastIndex - it.barIndex } ?: 99
                 PivotDetectionResult(
                     pivots = zz,
                     isFormingW5 = lastIdxDist in 1..4,
@@ -388,18 +398,20 @@ object EfpQuantEngine {
                 else -> "Watching Bottom"
             }
 
-            // Structural SL1 must protect below P5 pivot (never prematurely above P5 where normal W2 retests sweep)
-            val minSlDist = max(latestAtr * 1.65, pair.pipSize * 4.0)
-            val structuralStop = min(p5.price - latestAtr * 0.45, lastPrice - minSlDist)
-            val sl1Px = structuralStop.coerceAtLeast(pair.pipSize * 2.0)
-            val invPx = min(p5.price - latestAtr * 0.95, sl1Px - latestAtr * 0.50)
-                .coerceAtMost(sl1Px - pair.pipSize)
-                .coerceAtLeast(pair.pipSize)
+            // Structural SL1 anchored beyond P5, bounded tightly by 4H ATR and 0.8%–6.5% sanity envelope
+            val minSlDist = max(latestAtr * 1.25, max(lastPrice * 0.008, effPip * 3.0))
+            val maxSlDist = max(minSlDist * 1.15, min(latestAtr * 3.20, lastPrice * 0.065))
+            val rawStructuralDist = (lastPrice - (p5.price - latestAtr * 0.35)).coerceIn(minSlDist, maxSlDist)
+            val sl1Px = (lastPrice - rawStructuralDist).coerceAtLeast(effPip * 2.0)
+            val invBuffer = max(latestAtr * 0.45, lastPrice * 0.005)
+            val invPx = min(p5.price - latestAtr * 0.70, sl1Px - invBuffer)
+                .coerceAtMost(sl1Px - effPip)
+                .coerceAtLeast(effPip)
 
-            val risk = max(lastPrice - sl1Px, pair.pipSize)
-            val tp1Px = max(lastPrice + max(latestAtr * 1.35, risk * 1.25), max(p1.price, min(lin500, log500)))
-            val tp2Px = max(tp1Px + max(latestAtr * 0.9, risk * 0.85), max(p4.price, (lin618 + log618) / 2.0))
-            val tp3Px = max(tp2Px + max(latestAtr * 0.9, risk * 0.95), max(p2.price, min(p0.price, (lin786 + lin886) / 2.0)))
+            val risk = max(lastPrice - sl1Px, effPip)
+            val tp1Px = max(lastPrice + max(latestAtr * 1.45, risk * 1.35), min(p1.price, lastPrice + risk * 1.85))
+            val tp2Px = max(tp1Px + max(latestAtr * 0.95, risk * 0.85), max(p4.price, (lin618 + log618) / 2.0))
+            val tp3Px = max(tp2Px + max(latestAtr * 0.95, risk * 0.95), max(p2.price, min(p0.price, (lin786 + lin886) / 2.0)))
 
             tradeLevels = TradeLevels(
                 direction = TradeDirection.LONG,
@@ -412,10 +424,10 @@ object EfpQuantEngine {
                 rr1 = (tp1Px - lastPrice) / risk,
                 rr2 = (tp2Px - lastPrice) / risk,
                 rr3 = (tp3Px - lastPrice) / risk,
-                riskPips = abs(lastPrice - sl1Px) / pair.pipSize,
-                tp1Pips = abs(tp1Px - lastPrice) / pair.pipSize,
-                tp2Pips = abs(tp2Px - lastPrice) / pair.pipSize,
-                tp3Pips = abs(tp3Px - lastPrice) / pair.pipSize,
+                riskPips = abs(lastPrice - sl1Px) / effPip,
+                tp1Pips = abs(tp1Px - lastPrice) / effPip,
+                tp2Pips = abs(tp2Px - lastPrice) / effPip,
+                tp3Pips = abs(tp3Px - lastPrice) / effPip,
                 riskPct = abs(lastPrice - sl1Px) / lastPrice * 100.0,
                 tp1Pct = abs(tp1Px - lastPrice) / lastPrice * 100.0,
                 tp2Pct = abs(tp2Px - lastPrice) / lastPrice * 100.0,
@@ -535,19 +547,22 @@ object EfpQuantEngine {
                 else -> "Watching Top"
             }
 
-            // Structural SL1 must protect above P5 pivot (never prematurely below P5 where normal W2 retests sweep)
-            val minSlDist = max(latestAtr * 1.65, pair.pipSize * 4.0)
-            val sl1Px = max(p5.price + latestAtr * 0.45, lastPrice + minSlDist)
-            val invPx = max(p5.price + latestAtr * 0.95, sl1Px + latestAtr * 0.50)
-                .coerceAtLeast(sl1Px + pair.pipSize)
+            // Structural SL1 anchored above P5, bounded tightly by 4H ATR and 0.8%–6.5% sanity envelope
+            val minSlDist = max(latestAtr * 1.25, max(lastPrice * 0.008, effPip * 3.0))
+            val maxSlDist = max(minSlDist * 1.15, min(latestAtr * 3.20, lastPrice * 0.065))
+            val rawStructuralDist = ((p5.price + latestAtr * 0.35) - lastPrice).coerceIn(minSlDist, maxSlDist)
+            val sl1Px = lastPrice + rawStructuralDist
+            val invBuffer = max(latestAtr * 0.45, lastPrice * 0.005)
+            val invPx = max(p5.price + latestAtr * 0.70, sl1Px + invBuffer)
+                .coerceAtLeast(sl1Px + effPip)
 
-            val risk = max(sl1Px - lastPrice, pair.pipSize)
-            val tp1Px = min(lastPrice - max(latestAtr * 1.35, risk * 1.25), min(p1.price, max(lin500, log500)))
-                .coerceAtLeast(pair.pipSize * 3.0)
-            val tp2Px = min(tp1Px - max(latestAtr * 0.9, risk * 0.85), min(p4.price, (lin382 + log382) / 2.0))
-                .coerceAtLeast(pair.pipSize * 2.0)
-            val tp3Px = min(tp2Px - max(latestAtr * 0.9, risk * 0.95), min(p2.price, max(p0.price, (lin214 + lin114) / 2.0)))
-                .coerceAtLeast(pair.pipSize)
+            val risk = max(sl1Px - lastPrice, effPip)
+            val tp1Px = min(lastPrice - max(latestAtr * 1.45, risk * 1.35), max(p1.price, lastPrice - risk * 1.85))
+                .coerceAtLeast(effPip * 3.0)
+            val tp2Px = min(tp1Px - max(latestAtr * 0.95, risk * 0.85), min(p4.price, (lin382 + log382) / 2.0))
+                .coerceAtLeast(effPip * 2.0)
+            val tp3Px = min(tp2Px - max(latestAtr * 0.95, risk * 0.95), min(p2.price, max(p0.price, (lin214 + lin114) / 2.0)))
+                .coerceAtLeast(effPip)
 
             tradeLevels = TradeLevels(
                 direction = TradeDirection.SHORT,
@@ -560,10 +575,10 @@ object EfpQuantEngine {
                 rr1 = (lastPrice - tp1Px) / risk,
                 rr2 = (lastPrice - tp2Px) / risk,
                 rr3 = (lastPrice - tp3Px) / risk,
-                riskPips = abs(sl1Px - lastPrice) / pair.pipSize,
-                tp1Pips = abs(lastPrice - tp1Px) / pair.pipSize,
-                tp2Pips = abs(lastPrice - tp2Px) / pair.pipSize,
-                tp3Pips = abs(lastPrice - tp3Px) / pair.pipSize,
+                riskPips = abs(sl1Px - lastPrice) / effPip,
+                tp1Pips = abs(lastPrice - tp1Px) / effPip,
+                tp2Pips = abs(lastPrice - tp2Px) / effPip,
+                tp3Pips = abs(lastPrice - tp3Px) / effPip,
                 riskPct = abs(sl1Px - lastPrice) / lastPrice * 100.0,
                 tp1Pct = abs(lastPrice - tp1Px) / lastPrice * 100.0,
                 tp2Pct = abs(lastPrice - tp2Px) / lastPrice * 100.0,
@@ -605,12 +620,24 @@ object EfpQuantEngine {
             totalAudits = combinedTotal
         )
 
-        val total = score.totalScore
+        // Institutional Signal Decision Gating:
+        // - 1D counter-trend setups incur a 7-pt discipline penalty unless triple-confirmed (RSI Div + Breakout + Power Flip)
+        // - CLASS A requires valid motive structure, active trigger (or PRZ + Power), RR1 >= 1.35, and bounded SL1 <= 7.0%
+        val isCounterTrend = !macroDaily.isAlignedWithSetup && macroDaily.trend != DailyTrend.NEUTRAL
+        val tripleConfirmed = hasRsiDiv && hasTrendlineBreak && (buyAlertCond || sellAlertCond)
+        val effectiveTotal = if (isCounterTrend && !tripleConfirmed) {
+            (score.totalScore - 7.0).coerceAtLeast(0.0)
+        } else {
+            score.totalScore
+        }
+        val rrValidClassA = tradeLevels.rr1 >= 1.35 && tradeLevels.riskPct <= 7.0
+        val triggerReady = waveContext.isTriggerActivated || (fib.przConfluence && (buyAlertCond || sellAlertCond))
         val grade = when {
             waveContext.phase == WavePositionPhase.INVALIDATED -> SetupGrade.NO_TRADE
             !validElliott -> SetupGrade.NO_TRADE
-            total >= 80.0 -> SetupGrade.CLASS_A
-            total >= 60.0 -> SetupGrade.CLASS_B
+            waveContext.phase == WavePositionPhase.APPROACHING_PRZ -> SetupGrade.NO_TRADE
+            effectiveTotal >= 80.0 && rrValidClassA && triggerReady -> SetupGrade.CLASS_A
+            effectiveTotal >= 60.0 && tradeLevels.rr1 >= 1.25 -> SetupGrade.CLASS_B
             else -> SetupGrade.NO_TRADE
         }
 
@@ -868,6 +895,12 @@ object EfpQuantEngine {
         val w4RespectsW2 = if (isBearish5Wave) p4.price < p2.price else p4.price > p2.price
         val isTruncated = if (isBearish5Wave) p5.price > p3.price else p5.price < p3.price
 
+        // Wave Proportionality & Completeness Laws (eliminates degenerate micro-wiggles)
+        val w5Bars = max(1, p5.barIndex - p4.barIndex)
+        val w2Proportional = r21 in 0.20..0.95
+        val w4Proportional = r43 in 0.15..0.82
+        val w5Complete = r54 >= 0.382 && w5Bars >= 2
+
         // Corrective Pattern Discrimination (Scribd 10.1 Corrective Rules & Characteristics)
         val isContractingTriangle = if (isBearish5Wave) {
             (p0.price > p2.price && p2.price > p4.price) && (p1.price < p3.price && p3.price < p5.price)
@@ -877,13 +910,13 @@ object EfpQuantEngine {
         val isFlatLike = r21 >= 0.88 && r31 <= 1.25 && !rule3NonOverlap && !w4RespectsW2
         // Canonical Contracting Ending Diagonal: W4 overlaps W1 but strictly respects W2, and W5 does not dwarf W3
         val isEndingDiagonal = rule1 && rule2NotShortest && rule2bW3BreaksW1 &&
-            !rule3NonOverlap && w4RespectsW2 && (w5 <= w3 * 1.15)
+            !rule3NonOverlap && w4RespectsW2 && w2Proportional && w4Proportional && w5Complete && (w5 <= w3 * 1.15)
 
         val structureType = when {
             isContractingTriangle -> WaveStructureType.CONTRACTING_TRIANGLE
             isFlatLike -> WaveStructureType.CORRECTIVE_FLAT
-            rule1 && rule2NotShortest && rule2bW3BreaksW1 && rule3NonOverlap && isTruncated -> WaveStructureType.TRUNCATED_FIFTH
-            rule1 && rule2NotShortest && rule2bW3BreaksW1 && rule3NonOverlap -> WaveStructureType.CLEAN_IMPULSE
+            rule1 && rule2NotShortest && rule2bW3BreaksW1 && rule3NonOverlap && w2Proportional && w4Proportional && isTruncated && r54 >= 0.45 && w5Bars >= 2 -> WaveStructureType.TRUNCATED_FIFTH
+            rule1 && rule2NotShortest && rule2bW3BreaksW1 && rule3NonOverlap && w2Proportional && w4Proportional && w5Complete && !isTruncated && r31 >= 0.95 -> WaveStructureType.CLEAN_IMPULSE
             isEndingDiagonal -> WaveStructureType.ENDING_DIAGONAL
             rule1 && rule2bW3BreaksW1 && r21 in 0.35..0.786 -> WaveStructureType.CORRECTIVE_ZIGZAG
             else -> WaveStructureType.DEVELOPING

@@ -446,7 +446,7 @@ fun SettingsScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "JSONIC TRADER V3.02.56 // DEV BY: ARSHIAAI",
+                            text = "JSONIC TRADER V3.10.0 // DEV BY: ARSHIAAI",
                             style = MaterialTheme.typography.labelMedium,
                             color = NothingWhite
                         )

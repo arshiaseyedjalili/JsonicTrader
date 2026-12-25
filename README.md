@@ -4,17 +4,17 @@
 
 # Jsonic Trader
 
-**4H Canonical Elliott Wave · Dual-Scale Fibonacci PRZ · Zoom-Independent Leg Power ($X = D \times S$) · Mid-Wave Self-Verification**  
-*Built natively in Kotlin & Jetpack Compose using a strict 5-tone Nothing OS Point-and-Line Design System*
+**4H Canonical Elliott Wave · Non-Repainting `SignalLock` · Dual-Scale Fibonacci PRZ · Zoom-Independent Leg Power ($X = D \times S$)**  
+*Institutional Polyglot Quant Platform: **Kotlin/Jetpack Compose** Android App · **C++17** Native Engine · **Python 3.12** Research Suite · **TypeScript** Telemetry Companion*
 
-[![Version](https://img.shields.io/badge/BUILD-V3.02.56-00FF66?style=for-the-badge&labelColor=0D0D0D)](docs/ARCHITECTURE.md)
-[![Platform](https://img.shields.io/badge/ANDROID-API%2024--34-FFFFFF?style=for-the-badge&labelColor=0D0D0D)](app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/BUILD-V3.10.0-00FF66?style=for-the-badge&labelColor=0D0D0D)](CHANGELOG.md)
+[![Stack](https://img.shields.io/badge/POLYGLOT-KOTLIN%20%7C%20C%2B%2B17%20%7C%20PYTHON%20%7C%20TS-FFFFFF?style=for-the-badge&labelColor=0D0D0D)](docs/ARCHITECTURE.md)
 [![Timeframe](https://img.shields.io/badge/SCANNER-4H%20EXCLUSIVE-00FF66?style=for-the-badge&labelColor=0D0D0D)](docs/STRATEGY_WHITEPAPER.md)
 [![Feed](https://img.shields.io/badge/MARKET%20DATA-BINANCE%20LIVE-FF2A2A?style=for-the-badge&labelColor=0D0D0D)](app/src/main/java/com/example/data/remote/MarketDataClient.kt)
-[![Tests](https://img.shields.io/badge/UNIT%20%26%204H%20TESTS-16%2F16%20PASSING-00FF66?style=for-the-badge&labelColor=0D0D0D)](app/src/test/java/com/example/EfpQuantEngineTest.kt)
+[![Tests](https://img.shields.io/badge/TESTS-18%20KOTLIN%20%2B%204%20PY%20PASS-00FF66?style=for-the-badge&labelColor=0D0D0D)](app/src/test/java/com/example/EfpQuantEngineTest.kt)
 [![License](https://img.shields.io/badge/LICENSE-MIT-CCCCCC?style=for-the-badge&labelColor=0D0D0D)](LICENSE)
 
-**`DEV BY: ARSHIAAI`** · [Download Signed APK (`v3.02.56`)](https://github.com/arshiaseyedjalili/JsonicTrader/releases/latest) · [Persian Documentation (مستندات فارسی)](docs/README.fa.md) · [Quantitative Whitepaper](docs/STRATEGY_WHITEPAPER.md) · [Architecture](docs/ARCHITECTURE.md) · [Design System](docs/UI_DESIGN_SYSTEM.md) · [Security](docs/SECURITY_AND_BIOMETRICS.md)
+**`DEV BY: ARSHIAAI`** · [Download Signed APK (`v3.10.0`)](https://github.com/arshiaseyedjalili/JsonicTrader/releases/latest) · [Persian Documentation (مستندات فارسی)](docs/README.fa.md) · [Quantitative Whitepaper](docs/STRATEGY_WHITEPAPER.md) · [Changelog](CHANGELOG.md) · [Security Policy](SECURITY.md)
 
 </div>
 
@@ -44,9 +44,9 @@
 
 ---
 
-## Real Android 14 Emulator Captures
+## Real Android 14 Emulator Captures (`V3.10.0` Verified)
 
-All screenshots below were captured live directly from the signed release build (`JsonicTrader-v3.02.56-release.apk`) running on **Android 14 (`API 34 · 1080×2400`)** connected to live **Binance Vision 4H** market feeds:
+All screenshots below were captured live directly from the signed release build (`JsonicTrader-v3.10.0-release.apk`) running on **Android 14 (`API 34 · 1080×2400`)** connected to live **Binance Vision 4H** market feeds — verifying **zero signal repainting across consecutive live RESCANs**, **green `LOCKED` structural snapshot badges**, and **bounded structural `SL1` (`-6.08%`) & `R:R 1:2.20` on `NEAR/USDT`**:
 
 <div align="center">
 
@@ -70,8 +70,10 @@ All screenshots below were captured live directly from the signed release build 
 
 Most retail crypto scanners suffer from **noise-induced wave mislabeling**, **sideways corrective chop firing false impulse alerts**, **angle distortion when zooming charts**, and **single-scale linear Fibonacci blindness**. Jsonic Trader solves every one of these mathematically inside a deterministic **4H-Exclusive 6-Stage Quant Engine**:
 
-| Feature | Implementation in Jsonic Trader `V3.02.56` |
+| Feature | Implementation in Jsonic Trader `V3.10.0` |
 | :--- | :--- |
+| **Non-Repainting `SignalLock` (Room v6)** | Extracts structural pivots strictly from **closed 4H candles** (unclosed live wicks never shift `P0..P5`) and persists triggered `Entry / SL1 / INV / TP1–TP3` snapshots in Room SQLite v6 (`signal_locks`) until Hard Invalidation, `TP2` hit, or 72h expiry. |
+| **Bounded Risk & Adaptive Pip Sizing** | `CryptoPair.effectivePipSize(livePrice)` eliminates repriced-altcoin stop distortions; structural `SL1` is tightly bounded inside `[max(1.25×ATR, 0.8%), min(3.2×ATR, 6.5%)]` with mandatory `RR1 >= 1.35` and `1D COUNTER` discipline gating (`-7 pt` unless triple-confirmed). |
 | **Exclusive 4H Engine** | Zero 1H/15M scanner clutter and zero backtest bloat in production. Scans Top 20+ high-liquidity USDT pairs strictly on `4H` with automatic `1D` macro EMA20/50 alignment and internal `15m` chronological trade replay. |
 | **Canonical Elliott Wave Solver** | ATR-prominence filtering ($\ge 1.05 \times \text{ATR}_{14}$) + 36-hypothesis degree-merged 6-pivot search enforcing **Law 1 (`W2` respects `P0`)**, **Law 2a (`W3` never shortest)**, **Law 2b (`W3` strictly breaks `P1`)**, and **Law 3 (Clean Non-Overlap Impulse vs Converging Ending Diagonal)**. |
 | **Corrective Chop Rejection** | Mathematically identifies and blocks **Contracting Triangles (`A-B-C-D-E`)**, **Flats (`3-3-5`)**, and **ABC Zigzags (`5-3-5`)** from generating false impulse trade alerts. |
@@ -173,15 +175,30 @@ Every user authenticates via Email + Passcode (128-bit `SecureRandom` salt + dom
 
 ---
 
+## Polyglot Monorepo Architecture
+
+Jsonic Trader is engineered as an institutional multi-language quantitative workspace with 4 parallel GitHub Actions CI jobs ([`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml)):
+
+| Module | Language / Stack | Role & Verification |
+| :--- | :--- | :--- |
+| [`app/`](app/) | **Kotlin · Jetpack Compose · Room v6** | Production Android 14 application, 6-stage `EfpQuantEngine`, `SignalLockEntity` non-repainting ledger, Nothing OS Canvas UI (`18/18` unit + live 4H tests passing). |
+| [`native-core/`](native-core/) | **C++17 · CMake · CTest** | Zero-dependency high-performance reference implementation of Wilder ATR/RSI, ATR-Prominence pivot filtering, Canonical Elliott Wave laws, Dual-Scale Fib, and `X = D × S` Leg Power. |
+| [`quant-research/`](quant-research/) | **Python 3.12 · NumPy · Pytest** | Reproducible offline quantitative research & verification package (`jsonic_quant`) mirroring the production 4H engine (`4/4` pytest suite passing). |
+| [`web-telemetry/`](web-telemetry/) | **TypeScript · HTML5 · CSS3** | Browser-side Nothing OS telemetry inspector & JSON export risk-sanity auditor (`auditTradeRiskSanity`) for `JsonicExportPayload` dumps. |
+| [`scripts/`](scripts/) | **Shell (Bash)** | Reproducible release APK signature & metadata verification script (`verify_release_apk.sh`). |
+
+---
+
 ## System Architecture
 
 ```mermaid
 flowchart LR
     Exchanges["Binance Vision / OKX / Bybit"] --> Norm["ExchangeNormalizer"]
     Norm --> Repo["EfpRepository (4H Parallel + 1D Cache)"]
-    Repo --> Engine["EfpQuantEngine (6-Stage Elliott + Fib + X=D×S)"]
+    Repo --> Engine["EfpQuantEngine (Closed-Bar 6-Stage Quant)"]
+    Engine --> Lock["SignalLock (Room v6 Non-Repainting)"]
     Engine --> Audit["PredictionAuditTracker"]
-    Repo <--> Room["Room SQLite v5 (Per-Email Vault)"]
+    Repo <--> Room["Room SQLite v6 (Per-Email Vault)"]
     Repo <--> Settler["CandleReplaySettler (15m Auto-BE)"]
     Repo <--> VM["EfpMainViewModel (StateFlow)"]
     VM --> UI["Jetpack Compose UI (Nothing OS 5-Tone)"]
@@ -205,8 +222,14 @@ See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for ER diagrams, sequence d
 git clone https://github.com/arshiaseyedjalili/JsonicTrader.git
 cd JsonicTrader
 
-# Run all 16 unit, Robolectric, canonical Elliott Wave & live 4H verification tests
+# Run all 18 Kotlin unit, Robolectric, non-repainting & live 4H verification tests
 ./gradlew :app:testDebugUnitTest --console=plain
+
+# Run Python 3.12 Quant Research Suite
+cd quant-research && pytest -v
+
+# Build & test C++17 Native Quant Core
+cmake -S native-core -B native-core/build && cmake --build native-core/build && ctest --test-dir native-core/build --output-on-failure
 
 # Build Debug APK
 ./gradlew :app:assembleDebug
@@ -238,6 +261,6 @@ KEY_PASSWORD=*** \
 
 <div align="center">
 
-**Built with precision by `ARSHIAAI` · Jsonic Protocol `V3.02.56`**
+**Built with precision by `ARSHIAAI` · Jsonic Protocol `V3.10.0` · MIT License**
 
 </div>

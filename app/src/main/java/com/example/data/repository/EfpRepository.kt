@@ -5,6 +5,7 @@ import com.example.data.local.CoinActivationEntity
 import com.example.data.local.EfpConfigEntity
 import com.example.data.local.EfpDatabase
 import com.example.data.local.PredictionAuditEntity
+import com.example.data.local.SignalLockEntity
 import com.example.data.local.TradePositionEntity
 import com.example.data.local.TradeStatus
 import com.example.data.local.UserAccountEntity
@@ -21,9 +22,12 @@ import com.example.quant.EfpConfig
 import com.example.quant.EfpQuantEngine
 import com.example.quant.PipCalculator
 import com.example.quant.PredictionAuditTracker
+import com.example.quant.SetupGrade
 import com.example.quant.Timeframe
 import com.example.quant.Top20Pairs
 import com.example.quant.TradeDirection
+import com.example.quant.TradeLevels
+import com.example.quant.WavePositionPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -71,6 +75,7 @@ class EfpRepository(
     private val activationDao = database.coinActivationDao()
     private val configDao = database.efpConfigDao()
     private val predictionAuditDao = database.predictionAuditDao()
+    private val signalLockDao = database.signalLockDao()
 
     private val dailyCache = ConcurrentHashMap<String, Pair<Long, List<Candle>>>()
 
@@ -191,7 +196,7 @@ class EfpRepository(
                         val dbHits = dbAudits.count { it.outcome.isAccurate }
                         val dbTotal = dbAudits.size
 
-                        val analysis = EfpQuantEngine.analyze(
+                        val rawAnalysis = EfpQuantEngine.analyze(
                             pair = pair,
                             timeframe = Timeframe.H4,
                             candles = candleRes.candles,
@@ -204,6 +209,12 @@ class EfpRepository(
                             externalVerifiedHits = dbHits,
                             externalTotalAudits = dbTotal
                         )
+
+                        val analysis = if (!isSimulated) {
+                            applyNonRepaintingSignalLock(rawAnalysis, nowMs)
+                        } else {
+                            rawAnalysis
+                        }
 
                         if (!isSimulated) {
                             val auditRec = PredictionAuditTracker.buildAuditRecordIfTriggered(analysis, nowMs)
@@ -270,7 +281,7 @@ class EfpRepository(
             tp2Price = levels.tp2Price,
             tp3Price = levels.tp3Price,
             currentOrClosePrice = analysis.lastPrice,
-            pipSize = analysis.pair.pipSize,
+            pipSize = analysis.pair.effectivePipSize(analysis.lastPrice),
             realizedPips = 0.0,
             realizedPct = 0.0,
             realizedRR = 0.0,
@@ -448,6 +459,100 @@ class EfpRepository(
                 disabledWatchlistCsv = config.disabledWatchlistCsv
             )
         )
+    }
+
+    /**
+     * Enforces non-repainting structural signal stability across rescans and live ticks:
+     * Once a valid triggered 4H setup locks, its direction and structural levels (Entry/SL1/INV/TP1-TP3)
+     * remain immutable until Hard Invalidation is breached, TP2 is reached, or 72h elapses.
+     */
+    private suspend fun applyNonRepaintingSignalLock(
+        analysis: CoinAnalysis,
+        nowMs: Long
+    ): CoinAnalysis {
+        val symbol = analysis.pair.symbol
+        val existing = signalLockDao.getLock(symbol)
+        val livePx = analysis.lastPrice
+        val latestBar = analysis.candles.lastOrNull()
+
+        if (existing != null) {
+            val isLong = existing.direction == TradeDirection.LONG
+            val expired = (nowMs - existing.lockedAtMs) > 72L * 3_600_000L
+            val invalidated = if (isLong) {
+                livePx <= existing.hardInvalidationPrice || (latestBar != null && latestBar.low <= existing.hardInvalidationPrice)
+            } else {
+                livePx >= existing.hardInvalidationPrice || (latestBar != null && latestBar.high >= existing.hardInvalidationPrice)
+            }
+            val tp2Completed = if (isLong) {
+                livePx >= existing.tp2Price || (latestBar != null && latestBar.high >= existing.tp2Price)
+            } else {
+                livePx <= existing.tp2Price || (latestBar != null && latestBar.low <= existing.tp2Price)
+            }
+
+            if (expired || invalidated || tp2Completed) {
+                signalLockDao.deleteLock(symbol)
+            } else {
+                // Keep immutable locked structural levels so active setups NEVER flicker or repaint!
+                val effPip = analysis.pair.effectivePipSize(existing.entryPrice)
+                val risk = kotlin.math.abs(existing.entryPrice - existing.sl1Price).coerceAtLeast(effPip)
+                val lockedLevels = TradeLevels(
+                    direction = existing.direction,
+                    entryPrice = existing.entryPrice,
+                    sl1Price = existing.sl1Price,
+                    hardInvalidation = existing.hardInvalidationPrice,
+                    tp1Price = existing.tp1Price,
+                    tp2Price = existing.tp2Price,
+                    tp3Price = existing.tp3Price,
+                    rr1 = kotlin.math.abs(existing.tp1Price - existing.entryPrice) / risk,
+                    rr2 = kotlin.math.abs(existing.tp2Price - existing.entryPrice) / risk,
+                    rr3 = kotlin.math.abs(existing.tp3Price - existing.entryPrice) / risk,
+                    riskPips = risk / effPip,
+                    tp1Pips = kotlin.math.abs(existing.tp1Price - existing.entryPrice) / effPip,
+                    tp2Pips = kotlin.math.abs(existing.tp2Price - existing.entryPrice) / effPip,
+                    tp3Pips = kotlin.math.abs(existing.tp3Price - existing.entryPrice) / effPip,
+                    riskPct = risk / existing.entryPrice * 100.0,
+                    tp1Pct = kotlin.math.abs(existing.tp1Price - existing.entryPrice) / existing.entryPrice * 100.0,
+                    tp2Pct = kotlin.math.abs(existing.tp2Price - existing.entryPrice) / existing.entryPrice * 100.0,
+                    tp3Pct = kotlin.math.abs(existing.tp3Price - existing.entryPrice) / existing.entryPrice * 100.0
+                )
+                val lockedGrade = runCatching { SetupGrade.valueOf(existing.gradeName) }.getOrDefault(analysis.grade)
+                return analysis.copy(
+                    tradeLevels = lockedLevels,
+                    grade = lockedGrade,
+                    patternName = existing.patternName,
+                    isSignalLocked = true
+                )
+            }
+        }
+
+        val tl = analysis.tradeLevels
+        val p5Ts = analysis.wavePivots.lastOrNull()?.timestampMs ?: 0L
+        if (analysis.validElliott &&
+            tl != null &&
+            (analysis.grade == SetupGrade.CLASS_A || analysis.grade == SetupGrade.CLASS_B) &&
+            analysis.waveContext.phase != WavePositionPhase.INVALIDATED &&
+            analysis.waveContext.phase != WavePositionPhase.APPROACHING_PRZ
+        ) {
+            signalLockDao.upsertLock(
+                SignalLockEntity(
+                    symbol = symbol,
+                    directionName = tl.direction.name,
+                    gradeName = analysis.grade.name,
+                    patternName = analysis.patternName,
+                    p5TimestampMs = p5Ts,
+                    entryPrice = tl.entryPrice,
+                    sl1Price = tl.sl1Price,
+                    hardInvalidationPrice = tl.hardInvalidation,
+                    tp1Price = tl.tp1Price,
+                    tp2Price = tl.tp2Price,
+                    tp3Price = tl.tp3Price,
+                    lockedScore = analysis.score.totalScore,
+                    lockedAtMs = nowMs
+                )
+            )
+            return analysis.copy(isSignalLocked = true)
+        }
+        return analysis
     }
 
     private fun computeFallback24hPct(candles: List<Candle>): Double {

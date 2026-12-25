@@ -132,7 +132,28 @@ data class CryptoPair(
     val okxInstId: String,
     val pipSize: Double,
     val priceDecimals: Int
-)
+) {
+    /**
+     * Dynamically adapts pip size to current market price so a major historical
+     * coin repricing (e.g., OP dropping from $2 to $0.06) never inflates SL/TP distances.
+     */
+    fun effectivePipSize(livePrice: Double): Double {
+        if (livePrice <= 0.0) return pipSize
+        val rel = pipSize / livePrice
+        if (rel in 0.0001..0.0035) return pipSize
+        val target = livePrice * 0.001 // ~0.1% clean pip unit
+        return when {
+            target >= 1.0 -> 1.0
+            target >= 0.1 -> 0.1
+            target >= 0.05 -> 0.05
+            target >= 0.01 -> 0.01
+            target >= 0.005 -> 0.005
+            target >= 0.001 -> 0.001
+            target >= 0.0005 -> 0.0005
+            else -> 0.0001
+        }
+    }
+}
 
 object Top20Pairs {
     val ALL: List<CryptoPair> = listOf(
@@ -432,5 +453,6 @@ data class CoinAnalysis(
     val reliability: PredictionReliability,
     val nextWave: NextWaveForecast,
     val dataSource: String,
-    val analyzedAtMs: Long
+    val analyzedAtMs: Long,
+    val isSignalLocked: Boolean = false
 )
