@@ -26,9 +26,15 @@ object CandleReplaySettler {
             return ReplayOutcome(position)
         }
 
+        // A bar crossing the entry/evaluation watermark contains extrema from before
+        // that watermark. Its OHLC data cannot establish post-entry chronology.
+        val watermark = maxOf(position.openedAtMs, position.lastEvaluatedAtMs)
         val ordered = candles15m
             .sortedBy { it.openTimeMs }
-            .filter { it.closeTimeMs > position.lastEvaluatedAtMs && it.closeTimeMs >= position.openedAtMs }
+            .filter { bar ->
+                bar.openTimeMs >= watermark && bar.closeTimeMs > watermark &&
+                    bar.closeTimeMs >= bar.openTimeMs && bar.closeTimeMs <= nowMs
+            }
 
         if (ordered.isEmpty()) {
             return ReplayOutcome(position)
@@ -155,7 +161,8 @@ object CandleReplaySettler {
     ): ReplayOutcome {
         if (position.status.isClosed || livePrice <= 0.0) return ReplayOutcome(position)
         val syntheticBar = Candle(
-            openTimeMs = nowMs - 1_000L,
+            // This observation is a point in time, not a one-second OHLC interval.
+            openTimeMs = nowMs,
             closeTimeMs = nowMs,
             open = livePrice,
             high = livePrice,

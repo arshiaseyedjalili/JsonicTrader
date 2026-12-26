@@ -5,7 +5,9 @@
   "description": "Nothing OS Point-and-Line TypeScript 4H Telemetry & Exported JSON Inspector for Jsonic Trader",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "node --test inspector.test.mjs",
+    "serve": "node serve.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2"
