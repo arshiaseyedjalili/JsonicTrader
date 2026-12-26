@@ -3,22 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Jsonic Trader // 4H Telemetry Companion</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="shell">
-    <header class="panel hero">
-      <div>
-        <span class="pill green">4H ENGINE // LIVE ANALYTICAL ONLY</span>
-        <h1>Jsonic Trader Telemetry Companion</h1>
-        <p class="muted">Paste any exported 4H JSON payload from the Android app to inspect Elliott laws, Leg Power (X = D &times; S), and Risk-Reward bounds.</p>
-      </div>
-      <div class="meta">DEV BY: ARSHIAAI &middot; V3.10.0</div>
-    </header>
-    <section class="panel notice-yellow">
-      <strong>LIVE CHART INTELLIGENCE ONLY:</strong> This companion visualizes analytical structures only &mdash; never financial advice. Always double-check before real trading.
-    </section>
+    <header class="topbar"><div class="brand"><span class="brandmark" aria-hidden="true">J</span><div>JSONIC<span class="accent"> / </span>TRADER<small>4H TELEMETRY COMPANION</small></div></div><span class="pill">OFFLINE · READ-ONLY</span></header>
+    <section class="panel hero"><div><p class="eyebrow">01 / SNAPSHOT INSPECTOR</p><h1>Make exported signals <span class="accent">explainable.</span></h1><p class="muted">Inspect the JSON exported by the Android application. This tool validates and displays snapshot metadata, reported structures, and level arithmetic. No market connection, order execution, or data upload.</p></div><div class="hero-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span>4H</span></div></section>
+    <section class="panel input-panel" aria-labelledby="load-title"><div class="sectionhead"><div><p class="eyebrow">02 / LOCAL INPUT</p><h2 id="load-title">Load a snapshot</h2></div><span class="pill neutral">JSON · MAX 1 MiB</span></div><label for="payload">Paste exported JSON</label><textarea id="payload" spellcheck="false" autocomplete="off" placeholder="{ &quot;symbol&quot;: … }" rows="8"></textarea><div class="actions"><button id="inspect" type="button" class="primary">Inspect snapshot</button><label class="file-label">Choose JSON file<input type="file" id="file" accept=".json,application/json" /></label><button id="clear" type="button">Clear</button></div><p id="status" class="status" role="status" aria-live="polite">No snapshot loaded.</p><ul id="alerts" aria-live="polite"></ul></section>
+    <section id="results" hidden aria-labelledby="result-title"><div class="sectionhead"><div><p class="eyebrow">03 / REPORTED VALUES</p><h2 id="result-title" tabindex="-1"><span id="symbol"></span> <small id="timeframe"></small></h2></div><span class="pill neutral">USER-SUPPLIED SNAPSHOT</span></div><div class="metrics"><article class="panel"><p>Last price (reported)</p><strong id="price"></strong></article><article class="panel"><p>Setup grade (reported)</p><strong id="grade"></strong></article><article class="panel"><p>Data source (reported)</p><strong id="source"></strong></article><article class="panel"><p>Signal state (reported)</p><strong id="state"></strong></article></div><div class="grid"><article class="panel"><h3>Market &amp; context</h3><dl id="market"></dl></article><article class="panel"><h3>Score components</h3><dl id="score"></dl></article><article class="panel"><h3>Engine flags</h3><dl id="flags"></dl></article><article class="panel"><h3>Dual-scale PRZ</h3><dl id="fib"></dl></article><article class="panel"><h3>Reported levels</h3><p class="muted">Displayed as exported, not a recommendation.</p><dl id="levels"></dl></article></div><article class="panel"><h3>Wave leg records</h3><div id="legs" class="table-scroll" tabindex="0" aria-label="Wave leg records table"></div></article></section>
+    <aside class="panel notice-yellow"><strong>Analytical inspection only.</strong> Validating the export schema does not establish signal accuracy, profitability, fill probability, or investment suitability. No live market data or order functionality is included.</aside>
+    <footer><span>JSONIC TRADER · PUBLIC COMPANION</span><span>NO STORAGE · NO NETWORK</span></footer>
   </main>
+  <script type="module" src="app.mjs"></script>
 </body>
 </html>

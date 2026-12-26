@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectExport,MAX_INPUT_BYTES} from './inspector.mjs';
+const sample=()=>({symbol:'DEMO',timeframe:'4h',last_price:100,change_24h_pct:0,volume_24h_usd:1000,data_source:'SYNTHETIC TEST',grade:'SCAN',signal_state:'fixture',pattern:'none',alert:'none',valid_elliott:false,ending_diagonal_overlap:false,truncated_w5:false,forming_w5:false,htf_macro:'none',rsi_14:50,rsi_sma_14:50,rsi_divergence:false,trendline_break:false,score:{total:0,elliott:0,fib_prz:0,leg_power:0,momentum:0},legs:[]});
+const run=x=>inspectExport(JSON.stringify(x));
+test('valid synthetic fixture without optional sections',()=>{const r=run(sample());assert.equal(r.ok,true);assert.equal(r.data.symbol,'DEMO');assert.deepEqual(r.notices,[]);});
+test('invalid JSON and array rejected',()=>{assert.equal(inspectExport('{').ok,false);assert.equal(run([]).ok,false);});
+test('wrong timeframe or string numeric rejected',()=>{assert.equal(run({...sample(),timeframe:'1m'}).ok,false);assert.equal(run({...sample(),last_price:'100'}).ok,false);});
+test('reject missing score / bad legs / nonfinite numbers',()=>{const x=sample();delete x.score;assert.equal(run(x).ok,false);assert.equal(run({...sample(),legs:[{}]}).ok,false);assert.equal(inspectExport(JSON.stringify(sample()).replace('"last_price":100','"last_price":1e999')).ok,false);});
+test('reject oversized input',()=>assert.equal(inspectExport(' '.repeat(MAX_INPUT_BYTES)+'{}').ok,false));
+test('unknown property is not retained and hostile strings are plain data',()=>{const r=run({...sample(),pattern:'<img onerror=alert(1)>',unknown:'secret'});assert.equal(r.ok,true);assert.equal(r.data.pattern,'<img onerror=alert(1)>');assert.equal(Object.hasOwn(r.data,'unknown'),false);});
+test('levels inconsistency is surfaced, not a trade signal',()=>{const r=run({...sample(),trade_levels:{direction:'LONG',entry:100,sl1:105,hard_invalidation:108,tp1:99,tp2:98,tp3:97,rr_tp1:10,rr_tp2:10,rr_tp3:10}});assert.equal(r.ok,true);assert.ok(r.notices.some(x=>x.includes('inconsistent')));assert.ok(r.notices.some(x=>x.includes('arithmetic')));});
+test('missing optional data is not fabricated',()=>{const r=run(sample());assert.equal('trade_levels' in r.data,false);assert.equal('dual_scale_fib' in r.data,false);});
+import {resolveResource} from './serve.mjs';
+test('local static server only resolves its explicit allowlist',()=>{assert.equal(resolveResource('/')[0],'index.html');for(const path of ['/../package.json','/package.json','/../../etc/passwd','/%2e%2e/package.json','/src/types.ts'])assert.equal(resolveResource(path),null);});
+test('valid level arithmetic produces no warning',()=>{const r=run({...sample(),trade_levels:{direction:'SHORT',entry:100,sl1:105,hard_invalidation:108,tp1:95,tp2:90,tp3:85,rr_tp1:1,rr_tp2:2,rr_tp3:3}});assert.equal(r.ok,true);assert.deepEqual(r.notices,[]);});
+test('malformed optional payload is rejected instead of displayed',()=>{assert.equal(run({...sample(),trade_levels:{direction:'LONG'}}).ok,false);assert.equal(run({...sample(),dual_scale_fib:[]}).ok,false);});
